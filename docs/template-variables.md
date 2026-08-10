@@ -15,10 +15,17 @@ Every template receives these variables regardless of email type.
 | `userFirstName` | User first name                                                       |
 | `userLastName`  | User last name                                                        |
 | `username`      | Keycloak username                                                     |
-| `locale`        | Recipient language — the user's `locale` attribute, falling back to the realm default. Omitted when neither is set. |
+| `locale`        | Recipient locale as a BCP 47 language tag, e.g. `de` or `pt-BR`       |
 
-> Providers that render templates themselves may ignore `locale`. Providers that hand rendering to
-> a system with per-language content — `conapps` — need it to pick a translation at all.
+`locale` is resolved the same way Keycloak resolves it for FreeMarker templates — the user's locale, the `Accept-Language` header unless `IGNORE_ACCEPT_LANGUAGE_HEADER` is set, then the realm default. It is omitted when no locale can be resolved at all.
+
+Use it to pick a translation in the provider's template, for example in SendGrid's Handlebars syntax:
+
+```handlebars
+{{#equals locale "de"}}Passwort zurücksetzen{{else}}Reset your password{{/equals}}
+```
+
+Providers that render templates themselves may ignore it. A provider that hands rendering to a system with per-language content — `conapps` — needs it to pick a translation at all.
 
 ---
 

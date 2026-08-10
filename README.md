@@ -78,13 +78,14 @@ See **[docs/template-variables.md](docs/template-variables.md)** for the full li
 
 Every template receives a base set of variables:
 
-| Variable        | Description             |
-| --------------- | ----------------------- |
-| `realmName`     | Realm display name      |
-| `userEmail`     | Recipient email address |
-| `userFirstName` | User first name         |
-| `userLastName`  | User last name          |
-| `username`      | Keycloak username       |
+| Variable        | Description                                            |
+| --------------- | ------------------------------------------------------ |
+| `realmName`     | Realm display name                                     |
+| `userEmail`     | Recipient email address                                |
+| `userFirstName` | User first name                                        |
+| `userLastName`  | User last name                                         |
+| `username`      | Keycloak username                                      |
+| `locale`        | Recipient locale as a BCP 47 tag, e.g. `de` or `pt-BR` |
 
 ---
 
@@ -184,8 +185,8 @@ curl -X PUT "$KC/realms/myrealm/ext-email-template/config" \
   }'
 ```
 
-The recipient's language is taken from the user's `locale` attribute, falling back to the realm
-default, and selects the template's translation on the platform side.
+The recipient's language comes from the `locale` base variable — resolved the same way Keycloak
+resolves it for FreeMarker templates — and selects the template's translation on the platform side.
 
 Failures are surfaced, never swallowed: a refused send throws an `EmailException` and Keycloak
 reports it. The messages worth recognising in the log are `403` (monthly send quota reached),
