@@ -78,13 +78,14 @@ See **[docs/template-variables.md](docs/template-variables.md)** for the full li
 
 Every template receives a base set of variables:
 
-| Variable        | Description             |
-| --------------- | ----------------------- |
-| `realmName`     | Realm display name      |
-| `userEmail`     | Recipient email address |
-| `userFirstName` | User first name         |
-| `userLastName`  | User last name          |
-| `username`      | Keycloak username       |
+| Variable        | Description                                            |
+| --------------- | ------------------------------------------------------ |
+| `realmName`     | Realm display name                                     |
+| `userEmail`     | Recipient email address                                |
+| `userFirstName` | User first name                                        |
+| `userLastName`  | User last name                                         |
+| `username`      | Keycloak username                                      |
+| `locale`        | Recipient locale as a BCP 47 tag, e.g. `de` or `pt-BR` |
 
 ---
 
@@ -126,10 +127,73 @@ Third-party extension emails (e.g. `magic-link-email`, `invitation-email`) are a
 | [Customer.io](https://customer.io/transactional-api/)                              | `customerio` | `customerio.api-key`, `customerio.api-url`                                            |
 | [Resend](https://resend.com)                                                       | `resend`     | `resend.api-key`, `resend.api-url`                                                    |
 | [AWS SES](https://aws.amazon.com/ses/)                                             | `awsses`     | `awsses.access-key-id`, `awsses.secret-access-key`, `awsses.region`, `awsses.api-url` |
+| [conapps](https://conapps.net)                                                     | `conapps`    | `conapps.base-url`, `conapps.workspace-id`, `conapps.token-url`, `conapps.client-id`, `conapps.client-secret` |
 
 > **Resend note:** no server-side template rendering — `templateData` must supply pre-rendered `html` and `subject` keys.
 >
 > **AWS SES note:** requests are signed with AWS Signature V4.
+>
+> **conapps note:** the template value is a template **name**, not a provider id — see below.
+
+### conapps
+
+Routes Keycloak's mails through the messaging service of the conapps platform, so they use the
+same templates, translations, delivery log, sending quota and bounce handling as every other mail
+the platform sends.
+
+Three things differ from the other providers here:
+
+1. **The template value is a name.** `template.password-reset` holds the *name* of a messaging
+   template, for instance `keycloak-password-reset`. The platform copies templates between
+   workspaces by name when promoting DEV → STAGING → PROD, so a realm configured against a name
+   keeps working after a promotion; a database id would silently point at nothing.
+2. **The sender comes from the workspace, not the realm.** The realm's SMTP `from` and
+   `fromDisplayName` are not sent along — a realm must not be able to assert a sending identity the
+   platform never verified.
+3. **Authentication is OAuth, not an API key.** The realm holds the client id and secret of a
+   platform *ApiIntegration* with the scope `messaging:write`; the connector exchanges them for a
+   short-lived access token and caches it until shortly before it expires.
+
+Setting it up:
+
+- In the target workspace, under **Settings → API access**, create an ApiIntegration with the scope
+  `messaging:write`. The secret is shown once.
+- In the messaging service, create one template of kind **transactional** per Keycloak email type.
+  Every such template must contain `{{impressum}}` (§ 5 TMG) — the platform refuses to send
+  without it. Use the same variable names Keycloak provides: `{{link}}`,
+  `{{linkExpirationFormatted}}`, `{{realmName}}`, and so on.
+- Make sure the workspace has a sending provider and a from-address configured in the messaging
+  settings.
+
+```bash
+curl -X PUT "$KC/realms/myrealm/ext-email-template/config" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "provider": "conapps",
+    "templates": {
+      "password-reset": "keycloak-password-reset",
+      "email-verification": "keycloak-email-verification"
+    },
+    "providerConfig": {
+      "conapps.base-url": "https://api.conapps.net",
+      "conapps.workspace-id": "ws_1a2b3c",
+      "conapps.token-url": "https://id.conapps.net/realms/platform/protocol/openid-connect/token",
+      "conapps.client-id": "keycloak-mailer",
+      "conapps.client-secret": "…"
+    }
+  }'
+```
+
+The recipient's language comes from the `locale` base variable — resolved the same way Keycloak
+resolves it for FreeMarker templates — and selects the template's translation on the platform side.
+
+Failures are surfaced, never swallowed: a refused send throws an `EmailException` and Keycloak
+reports it. The messages worth recognising in the log are `403` (monthly send quota reached),
+`404` (no template of that name in the workspace), `422` (template is marketing, mandatory
+placeholder missing, or the workspace has no sending provider) and a suppressed recipient, which
+the platform answers with `200` and `sent: false` — the connector treats that as a failure too,
+because the user will never receive their link.
 
 ---
 
