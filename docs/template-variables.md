@@ -15,6 +15,10 @@ Every template receives these variables regardless of email type.
 | `userFirstName` | User first name                                                       |
 | `userLastName`  | User last name                                                        |
 | `username`      | Keycloak username                                                     |
+| `locale`        | Recipient language — the user's `locale` attribute, falling back to the realm default. Omitted when neither is set. |
+
+> Providers that render templates themselves may ignore `locale`. Providers that hand rendering to
+> a system with per-language content — `conapps` — need it to pick a translation at all.
 
 ---
 

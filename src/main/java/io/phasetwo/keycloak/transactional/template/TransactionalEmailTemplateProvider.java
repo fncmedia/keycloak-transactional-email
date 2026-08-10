@@ -225,7 +225,28 @@ public class TransactionalEmailTemplateProvider extends FreeMarkerEmailTemplateP
       vars.put("userLastName", user.getLastName());
       vars.put("username", user.getUsername());
     }
+    String locale = resolveLocale();
+    if (locale != null && !locale.isBlank()) {
+      vars.put("locale", locale);
+    }
     return vars;
+  }
+
+  /**
+   * The recipient's language: their own {@code locale} attribute, falling back to the realm
+   * default.
+   *
+   * <p>Providers that render templates themselves — SendGrid, Brevo — get this as one more
+   * variable and may ignore it. Providers that delegate rendering to a system with its own
+   * per-language content, like {@code conapps}, need it to pick a translation at all; without it
+   * every mail would go out in whatever language that system happens to default to.
+   */
+  private String resolveLocale() {
+    if (user != null) {
+      String userLocale = user.getFirstAttribute("locale");
+      if (userLocale != null && !userLocale.isBlank()) return userLocale;
+    }
+    return realm != null ? realm.getDefaultLocale() : null;
   }
 
   private static String formatExpiration(long minutes) {

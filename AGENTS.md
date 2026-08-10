@@ -33,6 +33,7 @@ EmailTemplateProvider SPI (Keycloak)
 | `TransactionalEmailTemplateProvider` | Extends `FreeMarkerEmailTemplateProvider`; overrides each typed `send*()` method plus the generic `send()` for third-party extension support |
 | `TransactionalEmailSpi` | Registers the custom `transactional-email` SPI so Keycloak can discover provider factories |
 | `SendGridEmailProviderFactory` | `@AutoService(TransactionalEmailProviderFactory.class)`, id=`"sendgrid"` |
+| `ConappsEmailProviderFactory` | Same pattern, id=`"conapps"`; additionally holds the shared `ConappsTokenCache` |
 | `SendGridEmailProvider` | HTTP call to SendGrid v3 using Keycloak's `SimpleHttp` (`org.keycloak.broker.provider.util`) |
 | `TransactionalEmailResourceProviderFactory` | REST resource factory, id=`"ext-email-template"` |
 | `TransactionalEmailResource` | JAX-RS resource at `/realms/{realm}/ext-email-template` |
@@ -85,10 +86,34 @@ All endpoints require a valid Bearer token. GET requires `view-realm`; PUT/DELET
 | `DELETE` | `/config` | Remove all `_providerConfig.ext-email-template.*` attributes |
 | `GET` | `/templates` | List Keycloak built-in email types with their available variables |
 
+## Providers
+
+`sendgrid`, `brevo`, `postmark`, `mailtrap`, `mailgun`, `customerio`, `resend`, `awsses` and
+`conapps`. The first eight are third-party APIs configured with an API key.
+
+`conapps` is the odd one out and worth knowing before touching it:
+
+- It routes to the **conapps platform's own messaging service**, so the mail gets the platform's
+  templates, translations, delivery log, sending quota and bounce handling.
+- The realm attribute `template.<name>` holds a template **name**, not a provider id. The platform
+  promotes templates between workspaces by name, so a name survives a DEV→PROD promotion.
+- Auth is **client_credentials**, not an API key: `conapps.client-id` / `conapps.client-secret`
+  belong to a platform ApiIntegration with the scope `messaging:write`. Tokens live ~5 minutes and
+  are cached on the FACTORY (`ConappsTokenCache`) — a cache on the provider would be discarded with
+  the session before its second use. A 401 invalidates the cache and retries exactly once.
+- `fromEmail`/`fromName` are deliberately **not** forwarded; the workspace owns the sending
+  identity.
+- A `200` with `sent: false` (suppressed address) is treated as a failure — for a Keycloak mail it
+  means the user never gets their link.
+
 ## Template Variables
 
 Every template receives base variables automatically:
-`realmName`, `userEmail`, `userFirstName`, `userLastName`, `username`
+`realmName`, `userEmail`, `userFirstName`, `userLastName`, `username`, `locale`
+
+`locale` is the user's `locale` attribute with the realm default as fallback, and is only set when
+one of the two exists. Template-rendering providers may ignore it; `conapps` needs it to choose a
+translation.
 
 Per-type additional variables are listed in `KnownEmailTemplate` enum and returned by `GET /templates`.
 

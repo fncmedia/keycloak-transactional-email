@@ -8,8 +8,8 @@ All configuration is stored as realm attributes. There are two ways to manage it
 
 | Attribute key                                                 | Description                                                                                                                                |
 | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `_providerConfig.ext-email-template.provider`                 | Active provider ID (`sendgrid`, `brevo`, `postmark`, `mailtrap`, `mailgun`, `customerio`, `resend`, `awsses`). Empty or absent = disabled. |
-| `_providerConfig.ext-email-template.template.<name>`          | Provider template ID for a given email type (e.g. `template.password-reset`).                                                              |
+| `_providerConfig.ext-email-template.provider`                 | Active provider ID (`sendgrid`, `brevo`, `postmark`, `mailtrap`, `mailgun`, `customerio`, `resend`, `awsses`, `conapps`). Empty or absent = disabled. |
+| `_providerConfig.ext-email-template.template.<name>`          | Provider template ID for a given email type (e.g. `template.password-reset`). For `conapps` this is the template **name**, not an id.      |
 | `_providerConfig.ext-email-template.sendgrid.api-key`         | SendGrid API key                                                                                                                           |
 | `_providerConfig.ext-email-template.sendgrid.api-url`         | SendGrid API URL override (default: `https://api.sendgrid.com/v3/mail/send`)                                                               |
 | `_providerConfig.ext-email-template.brevo.api-key`            | Brevo API key                                                                                                                              |
@@ -29,6 +29,11 @@ All configuration is stored as realm attributes. There are two ways to manage it
 | `_providerConfig.ext-email-template.awsses.secret-access-key` | AWS secret access key                                                                                                                      |
 | `_providerConfig.ext-email-template.awsses.region`            | AWS region (e.g. `us-east-1`)                                                                                                              |
 | `_providerConfig.ext-email-template.awsses.api-url`           | AWS SES API URL override                                                                                                                   |
+| `_providerConfig.ext-email-template.conapps.base-url`         | conapps API gateway, e.g. `https://api.conapps.net`                                                                                        |
+| `_providerConfig.ext-email-template.conapps.workspace-id`     | Target workspace whose messaging service sends the mail                                                                                    |
+| `_providerConfig.ext-email-template.conapps.token-url`        | Token endpoint of the platform realm, e.g. `https://id.conapps.net/realms/platform/protocol/openid-connect/token`                          |
+| `_providerConfig.ext-email-template.conapps.client-id`        | ApiIntegration client id (scope `messaging:write`)                                                                                         |
+| `_providerConfig.ext-email-template.conapps.client-secret`    | ApiIntegration client secret (masked in `GET /config`)                                                                                     |
 
 ### Template names
 
