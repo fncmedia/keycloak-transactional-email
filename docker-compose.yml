@@ -9,7 +9,7 @@
 
 services:
   keycloak:
-    image: quay.io/phasetwo/phasetwo-keycloak:26.5.7
+    image: ${KC_DEV_IMAGE:-quay.io/phasetwo/phasetwo-keycloak:26.5.7}
     entrypoint:
       - /opt/keycloak/bin/kc.sh
       - start-dev
@@ -19,6 +19,10 @@ services:
     environment:
       KEYCLOAK_ADMIN: admin
       KEYCLOAK_ADMIN_PASSWORD: admin
+      # Ab Keycloak 26 heissen die Bootstrap-Variablen so; die beiden Zeilen
+      # darueber gelten nur noch fuer aeltere Images.
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
       KC_HTTP_ENABLED: "true"
       KC_HOSTNAME_STRICT: "false"
       KC_PROXY_HEADERS: xforwarded
@@ -42,7 +46,7 @@ services:
       start_period: 30s
 
   keycloak-config:
-    image: quay.io/phasetwo/phasetwo-keycloak:26.5.7
+    image: ${KC_DEV_IMAGE:-quay.io/phasetwo/phasetwo-keycloak:26.5.7}
     depends_on:
       keycloak:
         condition: service_healthy
